@@ -1,8 +1,8 @@
 (()=>{
 const mode=window.PAGE_MODE,$=id=>document.getElementById(id);
-const TIPOS={valvula_pneumatica:'Válvula pneumática',valvula_controle:'Válvula de controle',chave_nivel_alto:'Chave de nível alto',chave_nivel_baixo:'Chave de nível baixo',chave_fluxo:'Chave de fluxo',chave_pressao:'Chave de pressão',transmissor_pressao:'Transmissor de pressão',transmissor_temperatura:'Transmissor de temperatura',transmissor_vazao:'Transmissor de vazão',transmissor_nivel:'Transmissor de nível',sensor_rotacheck:'Sensor rotacheck',oximetro_inline:'Oxímetro inline'};
+const TIPOS={valvula_pneumatica:'Válvula pneumática',valvula_controle:'Válvula de controle',chave_nivel_alto:'Chave de nível alto',chave_nivel_baixo:'Chave de nível baixo',chave_fluxo:'Chave de fluxo',chave_pressao:'Chave de pressão',transmissor_pressao:'Transmissor de pressão',transmissor_temperatura:'Transmissor de temperatura',transmissor_vazao:'Transmissor de vazão',transmissor_nivel:'Transmissor de nível',sensor_rotacheck:'Sensor rotacheck',oximetro_inline:'Oxímetro inline',condutivimetro:'Condutivímetro'};
 const FORMAS={remota:'I/O em remota',gateway:'Gateway AS-i (bit de dados)',asi_tag:'AS-i (sinal nomeado)',indireta:'Fonte indireta'};
-const MENU={valvulas:{t:'Válvulas',i:[['valvula_pneumatica','Válvula pneumática'],['valvula_controle','Válvula de controle']]},transmissores:{t:'Transmissores',i:[['transmissor_temperatura','Transmissores de temperatura'],['transmissor_pressao','Transmissores de pressão'],['transmissor_nivel','Transmissores de nível'],['transmissor_vazao','Transmissores de vazão'],['oximetro_inline','Oxímetro inline']]},chaves:{t:'Chaves e sensores',i:[['chave_fluxo','Chave de fluxo'],['chave_nivel_alto','Chave de nível alto'],['chave_nivel_baixo','Chave de nível baixo'],['chave_pressao','Chave de pressão'],['sensor_rotacheck','Sensor rotacheck']]}};
+const MENU={valvulas:{t:'Válvulas',i:[['valvula_pneumatica','Válvula pneumática'],['valvula_controle','Válvula de controle']]},transmissores:{t:'Transmissores',i:[['transmissor_temperatura','Transmissores de temperatura'],['transmissor_pressao','Transmissores de pressão'],['transmissor_nivel','Transmissores de nível'],['transmissor_vazao','Transmissores de vazão'],['condutivimetro','Condutivímetros'],['oximetro_inline','Oxímetro inline']]},chaves:{t:'Chaves e sensores',i:[['chave_fluxo','Chave de fluxo'],['chave_nivel_alto','Chave de nível alto'],['chave_nivel_baixo','Chave de nível baixo'],['chave_pressao','Chave de pressão'],['sensor_rotacheck','Sensor rotacheck']]}};
 const grupoDe=t=>Object.keys(MENU).find(k=>MENU[k].i.some(x=>x[0]===t)),rot=(g,t)=>MENU[g].i.find(x=>x[0]===t)[1];
 const base=[['Início','index.html'],['Adegas Fermento','adegas-fermento.html']];
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -16,16 +16,23 @@ function erro(e){const m=esc(e.message)+'. Confira se instrumentos.json está na
 
 function lista(d){
   const tp=new URLSearchParams(location.search).get('tipo'),fix=TIPOS[tp]&&grupoDe(tp)?tp:null;let S=d.instrumentos;
-  if(fix){S=S.filter(o=>o.Tipo===fix);const g=grupoDe(fix),lb=rot(g,fix);$('h1').textContent=lb;$('lead').textContent='Instrumentos deste tipo nas Adegas Fermento. Pesquise por TAG, descrição ou endereço.';document.title=lb+' — Adegas Fermento';$('tipo').style.display='none';crumbs(base.concat([[MENU[g].t,'grupo.html?g='+g],[lb,null]]));}
+  if(fix){S=S.filter(o=>o.Tipo===fix);const g=grupoDe(fix),lb=rot(g,fix);$('h1').textContent=lb;$('lead').textContent='Instrumentos deste tipo nas Adegas Fermento. Pesquise por TAG, descrição ou endereço.';document.title=lb+' — Adegas Fermento';$('tipo').style.display='none';crumbs(base.concat([[MENU[g].t,'grupo.html?g='+g],[lb,null]]));
+    if(fix==='valvula_pneumatica'){const n=document.createElement('nav');n.className='nav quick';n.innerHTML='<a href="rede-asi.html">Rede AS-i</a><a href="rede-io.html">Rede I/O</a>';$('crumbs').before(n);}}
   else crumbs(base.concat([['Todos os instrumentos',null]]));
+  const ext=!!fix&&grupoDe(fix)==='transmissores';
+  const rem=o=>{const e=o.Enderecos_IO.find(x=>x.Forma==='remota');return e?e.Modulo:'';};
+  const rng=o=>empty(o.Range_EU_max)?'':o.Range_EU_min+' a '+o.Range_EU_max+(o.Unidade?' '+o.Unidade:'');
+  if(ext)$('head').innerHTML='<th>TAG</th><th>Descrição</th><th>Equipamento</th><th>Remota</th><th>Range</th><th>Endereço principal</th>';
   const LIM=300,mq=window.matchMedia('(max-width:760px)');let lim=LIM;
   const all=S.map(o=>({o,q:[o.TAG,o.Descricao,o.Equipamento,o.Setor,o.Subconjunto,nm(o.Tipo)].concat(o.Enderecos_IO.map(e=>e.Endereco)).join(' ').toLowerCase()}));
   const uniq=k=>[...new Set(S.map(o=>o[k]).filter(x=>!empty(x)))].sort();
   $('tipo').innerHTML+=uniq('Tipo').sort((a,b)=>nm(a).localeCompare(nm(b))).map(t=>'<option value="'+esc(t)+'">'+esc(nm(t))+'</option>').join('');
   $('equips').innerHTML=uniq('Equipamento').map(v=>'<option value="'+esc(v)+'">').join('');
   const cardHtml=o=>{const f=(l,v,h)=>empty(v)?'':'<div class="vf'+(h?' half':'')+'"><dt>'+esc(l)+'</dt><dd>'+esc(v)+'</dd></div>';
-    return '<a class="vcard" href="'+esc(url(o.TAG))+'" aria-label="Abrir ficha de '+esc(o.TAG)+'"><div class="vcard-head"><span class="tag">'+esc(o.TAG)+'</span><span class="chev" aria-hidden="true">›</span></div><dl class="vcard-body">'+f('Tipo',nm(o.Tipo))+f('Descrição',o.Descricao)+f('Setor',o.Setor,1)+f('Área',o.Area_codigo,1)+f('Equipamento',o.Equipamento)+f('Endereço',prin(o))+'</dl></a>';};
-  const rowHtml=o=>'<tr class="clickable-row" tabindex="0" role="link" aria-label="Abrir ficha de '+esc(o.TAG)+'" data-tag="'+esc(o.TAG)+'"><td><span class="tag">'+esc(o.TAG)+'</span></td><td>'+esc(nm(o.Tipo))+'</td><td>'+esc(o.Descricao||'—')+'</td><td>'+esc(o.Setor||(o.Area_codigo?'Área '+o.Area_codigo:'—'))+'</td><td>'+esc(o.Equipamento||'—')+'</td><td>'+esc(prin(o)||'—')+'</td></tr>';
+    return '<a class="vcard" href="'+esc(url(o.TAG))+'" aria-label="Abrir ficha de '+esc(o.TAG)+'"><div class="vcard-head"><span class="tag">'+esc(o.TAG)+'</span><span class="chev" aria-hidden="true">›</span></div><dl class="vcard-body">'+f('Tipo',nm(o.Tipo))+f('Descrição',o.Descricao)+f('Setor',o.Setor,1)+f('Área',o.Area_codigo,1)+f('Equipamento',o.Equipamento)+(ext?f('Remota',rem(o),1)+f('Range',rng(o),1):'')+f('Endereço',prin(o))+'</dl></a>';};
+  const rowStd=o=>'<tr class="clickable-row" tabindex="0" role="link" aria-label="Abrir ficha de '+esc(o.TAG)+'" data-tag="'+esc(o.TAG)+'"><td><span class="tag">'+esc(o.TAG)+'</span></td><td>'+esc(nm(o.Tipo))+'</td><td>'+esc(o.Descricao||'—')+'</td><td>'+esc(o.Setor||(o.Area_codigo?'Área '+o.Area_codigo:'—'))+'</td><td>'+esc(o.Equipamento||'—')+'</td><td>'+esc(prin(o)||'—')+'</td></tr>';
+  const rowExt=o=>'<tr class="clickable-row" tabindex="0" role="link" aria-label="Abrir ficha de '+esc(o.TAG)+'" data-tag="'+esc(o.TAG)+'"><td><span class="tag">'+esc(o.TAG)+'</span></td><td>'+esc(o.Descricao||'—')+'</td><td>'+esc(o.Equipamento||'—')+'</td><td>'+esc(rem(o)||'—')+'</td><td>'+esc(rng(o)||'—')+'</td><td>'+esc(prin(o)||'—')+'</td></tr>';
+  const rowHtml=o=>ext?rowExt(o):rowStd(o);
   function render(){
     const terms=$('search').value.trim().toLowerCase().split(/\s+/).filter(Boolean),t=$('tipo').value,e=$('equip').value.trim().toLowerCase();
     const res=all.filter(x=>(!t||x.o.Tipo===t)&&(!e||(x.o.Equipamento||'').toLowerCase().includes(e))&&terms.every(w=>x.q.includes(w))).map(x=>x.o);

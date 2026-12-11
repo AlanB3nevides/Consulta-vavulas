@@ -20,6 +20,7 @@ const D={
  chave_pressao:p=>pipe()+flow()+ln(180,140,180,92)+box(148,60,64,32,p),
  transmissor_temperatura:()=>pipe()+flow()+ln(180,88,180,100)+box(146,60,68,28,'TT')+`<rect x="173" y="100" width="14" height="62" rx="7" fill="${F}" stroke="${A}" ${K}/>`,
  oximetro_inline:()=>pipe()+flow()+box(140,50,80,30,'OIT')+ln(180,80,180,96)+`<rect x="164" y="96" width="32" height="64" rx="6" fill="${F}" stroke="${A}" ${K}/>`+tx(212,134,'O₂',13,A,700,'start'),
+ condutivimetro:()=>pipe()+flow()+box(140,50,80,30,'CIT')+ln(180,80,180,96)+`<rect x="164" y="96" width="32" height="64" rx="6" fill="${F}" stroke="${A}" ${K}/>`+ln(174,110,174,150,A,'stroke-width="2"')+ln(186,110,186,150,A,'stroke-width="2"')+tx(208,134,'µS/cm',11,A,700,'start'),
  sensor_rotacheck:()=>`<circle cx="130" cy="106" r="42" fill="none" stroke="${M}" stroke-width="3"/><circle cx="130" cy="106" r="7" fill="${M}"/>`+ln(130,64,130,148,M,'stroke-width="2"')+ln(88,106,172,106,M,'stroke-width="2"')+`<path d="M130 48 A58 58 0 0 1 184 74 M176 70 L184 74 L180 82" fill="none" stroke="${A}" ${K}/>`+ln(172,106,236,106,A,'stroke-dasharray="6 4"')+box(236,90,70,32,'ZI')+tx(130,176,'EIXO EM ROTAÇÃO',10)
 };
 window.desenho=o=>{const f=D[o.Tipo];if(!f)return'';
